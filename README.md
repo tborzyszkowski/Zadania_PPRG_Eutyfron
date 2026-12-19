@@ -2,12 +2,11 @@
 
 ## Gry konsolowe w C# oparte na dylemacie Eutyfrona Platona
 
----
-
 ## 1. Cel projektu i założenia dydaktyczne
 
 Projekt realizowany jest wspólnie dla dwóch przedmiotów pierwszego semestru:
-* **Podstawy programowania (PPRG)** — oceniana jest implementacja turowej gry konsolowej w języku **C#** w paradygmacie **programowania proceduralnego** (bez definiowania własnych klas, struktur `struct`, rekordów i bez użycia LINQ).
+
+* **Podstawy programowania (PPRG)** — oceniana jest implementacja turowej gry konsolowej w języku **C#** z wykorzystaniem podstaw programowania proceduralnego (zmienne, tablice, pętle, instrukcje sterujące i metody statyczne).
 * **Warsztat programisty (WPR)** — oceniany jest sposób prowadzenia projektu w repozytorium **Git/GitHub**, publikacja strony projektu na **GitHub Pages** oraz automatyzacja budowania i testowania w **GitHub Actions**.
 
 Wszystkie trzy warianty gry łączy ta sama oś filozoficzna i mechaniczna — **dylemat Eutyfrona Platona**:
@@ -15,23 +14,29 @@ Wszystkie trzy warianty gry łączy ta sama oś filozoficzna i mechaniczna — *
 > *Czy coś jest słuszne, dobre lub ważne dlatego, że tak postanawia autorytet (bogowie, redakcja, moduły AI), czy też autorytet powinien to popierać dlatego, że ma ono niezależną, obiektywną wartość?*
 
 W trakcie gry napięcie to modelowane jest w kodzie za pomocą dwóch głównych struktur danych:
+
 * **Macierzy ocen autorytetów (`bool[,]`)** — przechowującej relację między podmiotami (wiersze) a obiektami (kolumny), np. `lubi`, `zgoda`, `akceptuje`.
 * **Tablicy cech niezależnych (`bool[]`)** — przechowującej obiektywną właściwość każdego obiektu, niezależną od opinii autorytetów, np. `sprawiedliwy`, `potwierdzone`, `bezpieczna`.
 
 Dodatkowo gra wykorzystuje:
+
 * **Przełączalną regułę rozstrzygania** (3 tryby definicji: jednomyślność autorytetów, większość głosów, kryterium niezależne),
 * **Trzy zasady równowagi**, które muszą być spełnione na koniec każdej tury,
 * **Losowe zdarzenia turowe** (`Random`), wymuszające adaptację strategii gracza.
 
 ### Wymagany zakres narzędzi języka C# (PPRG)
+
+Projekt należy zrealizować wyłącznie z użyciem podstawowych elementów programowania proceduralnego omawianych na pierwszym semestrze:
+
 * Zmienne, stałe (`const`) i typy podstawowe (`int`, `bool`, `string`).
 * Tablice jednowymiarowe (`string[]`, `bool[]`) oraz dwuwymiarowe (`bool[,]`).
 * Instrukcje sterujące (`if / else`, `switch`) oraz pętle (`for`, `while`).
-* Podział logiki na metody statyczne (`static`), z wyraźnym rozdzieleniem obliczeń od wypisywania w konsoli.
+* Podział logiki na metody statyczne (`static`), z wyraźnym rozdzieleniem obliczeń (funkcje zwracające `bool`, `int`) od wypisywania w konsoli (funkcje `void`).
 * Obowiązkowe użycie generatora liczb losowych (`Random.Shared` lub jedna instancja `Random` przekazywana parametrem — **bez** tworzenia `new Random()` wewnątrz pętli).
 * Bezpieczne wczytywanie danych od użytkownika (`int.TryParse` oraz walidacja zakresów).
 
 ### Wymagania dotyczące czystości kodu (C#)
+
 * **Konwencje nazewnicze C#:** `PascalCase` dla nazw metod i stałych, `camelCase` dla zmiennych lokalnych i parametrów, spójny język nazewnictwa (polski albo angielski — bez mieszania obu).
 * **Brak „magicznych liczb”:** Do iteracji po tablicach należy używać `.Length`, `.GetLength(0)` i `.GetLength(1)`, a koszty akcji lub progi zapisać jako stałe `const`.
 * **Brak redundancji i zbędnego kodu:** Powtarzalna logika wydzielona do osobnych funkcji, brak nieużywanych zmiennych i zbędnych ostrzeżeń kompilatora.
@@ -75,27 +80,32 @@ Student wybiera **jeden** z poniższych trzech scenariuszy. Wszystkie mają zbli
 * **Czas gry:** 5 godzin (tur), początkowa `stabilnosc = 3`, `punktyPerswazji = 2` na turę.
 
 **Model danych:**
+
 * `string[] bogowie` (`3`): `Zeus`, `Atena`, `Ares`
 * `string[] czyny` (`4`): np. `Obrona miasta`, `Złamanie przysięgi`, `Pomoc wędrowcowi`, `Zemsta rodowa`
 * `bool[,] lubi` (`3x4`) — macierz ocen autorytetów (czy dany bóg popiera dany czyn)
 * `bool[] sprawiedliwy` (`4`) — tablica cech niezależnych (niezależna wartość moralna czynu)
 
 **Tryby definicji dobra (`CzyCzynDobry`):**
+
 1. **Jednomyślność Panteonu:** czyn jest dobry, gdy lubią go wszyscy 3 bogowie.
 2. **Większość na Olimpie:** czyn jest dobry, gdy lubi go co najmniej 2 z 3 bogów.
 3. **Niezależna Idea Dobra:** czyn jest dobry, gdy `sprawiedliwy[nrCzynu] == true`.
 
 **3 zasady miasta:**
+
 1. **Zasada Sensu:** co najmniej 1 czyn jest dobry oraz co najmniej 1 czyn jest niedobry.
 2. **Zasada Autorytetu:** Zeus (indeks `0`) lubi co najmniej 1 czyn uznany za dobry.
 3. **Zasada Sumienia:** żaden czyn z `sprawiedliwy == false` nie może zostać uznany za dobry.
 
 **Przykładowe User Stories:**
+
 * *Jako kronikarz chcę widzieć w tabeli zdanie każdego boga obok niezależnej sprawiedliwości czynów, abym mógł od razu wykryć sprzeczność między wolą Panteonu a sumieniem.*
 * *Jako kronikarz chcę móc przełączyć definicję dobra z woli bogów na niezależną Ideę Dobra, aby uratować spójność Tablic, gdy bogowie kłócą się o słuszne czyny.*
 * *Jako kronikarz chcę, aby w każdej godzinie losowe zdarzenie z Olimpu zmieniało układ sił, dzięki czemu każda rozgrywka stawia przede mną inny dylemat.*
 
 **Kroki rozwiązania zadania:**
+
 1. **Przygotuj stan gry w `Main`:** Zadeklaruj stałe `const` dla kosztów i limitów, tablice `bogowie`, `czyny`, `lubi` (`3x4`), `sprawiedliwy` (`4`) oraz zmienne `trybDefinicji`, `stabilnosc`, `punktyPerswazji`.
 2. **Zaimplementuj dylemat Eutyfrona jako funkcję:** Napisz `static bool CzyCzynDobry(int nrCzynu, int tryb, bool[,] lubi, bool[] sprawiedliwy)`, używając instrukcji `switch` dla 3 kryteriów.
 3. **Napisz 3 funkcje sprawdzające zasady miasta:** Zaimplementuj osobne funkcje zwracające `bool` dla Sensu, Autorytetu i Sumienia (pętle `for` z `.Length` / `.GetLength` i wczesnym `return`).
@@ -104,6 +114,7 @@ Student wybiera **jeden** z poniższych trzech scenariuszy. Wszystkie mają zbli
 6. **Zbuduj pętlę 5 godzin i 4 zakończenia:** Obsłuż menu gracza z walidacją `int.TryParse`, rozliczaj `stabilnosc` na końcu każdej godziny i wyświetl właściwy epilog po zakończeniu gry.
 
 **Rozszerzenia domenowe (do wyboru w puli dodatkowej PPRG — 10 pkt każde):**
+
 * *Rozszerzenie A:* Dodatkowy tryb **kampanii fabularnej** (wybierany w menu startowym obok trybu losowego) — 5 skryptowanych, narastających zdarzeń z opisami.
 * *Rozszerzenie B:* **Tryb „Wyroczni”** — funkcja podpowiedzi, która na kopii macierzy `lubi` sprawdza metodą *brute-force*, czy istnieje choć jeden ruch za `1` pkt naprawiający wszystkie 3 zasady.
 
@@ -116,27 +127,32 @@ Student wybiera **jeden** z poniższych trzech scenariuszy. Wszystkie mają zbli
 * **Czas gry:** 5 dni (tur), początkowa `reputacja = 3`, `punktyPerswazji = 2` na dzień.
 
 **Model danych:**
+
 * `string[] redakcja` (`4`): `Naczelny`, `Wydawca`, `Prawnik`, `Reporter`
 * `string[] tematy` (`4`): np. `Afera w ratuszu`, `Plotka o gwiazdach`, `Raport o smogu`, `Wyciek z banku`
 * `bool[,] zgoda` (`4x4`) — macierz ocen autorytetów (poparcie redaktorów dla tematów)
 * `bool[] potwierdzone` (`4`) — tablica cech niezależnych (czy temat ma twarde dowody)
 
 **Tryby polityki wydawniczej (`CzyDoDruku`):**
+
 1. **Jednomyślność kolegium:** 4 z 4 redaktorów jest za.
 2. **Większość redakcyjna:** co najmniej 3 z 4 redaktorów jest za.
 3. **Czyste fakty:** temat idzie do druku, gdy `potwierdzone[nrTematu] == true`.
 
 **3 zasady wydania:**
+
 1. **Zasada Okładki:** co najmniej 1 temat musi trafić do druku.
 2. **Zasada Bezpieczeństwa Prawnego:** każdy drukowany temat musi być potwierdzony faktami LUB mieć zgodę Prawnika (indeks `2`), czyli `potwierdzone[t] || zgoda[2, t]`.
 3. **Zasada Budżetu:** Wydawca (indeks `1`) popiera co najmniej 1 temat trafiający do druku.
 
 **Przykładowe User Stories:**
+
 * *Jako sekretarz redakcji chcę widzieć poparcie czterech redaktorów obok statusu potwierdzenia faktów, abym mógł wyłapać temat ryzykowny prawnie przed zamknięciem wydania.*
 * *Jako sekretarz redakcji chcę móc zmienić politykę doboru okładki z głosowania redakcji na czyste fakty, aby uchronić gazetę przed drukowaniem nieprawdy nawet wbrew naciskom.*
 * *Jako sekretarz redakcji chcę reagować na losowe wydarzenia dnia (np. telefony nacisku lub nowe dowody), aby każde wydanie wymagało świeżej oceny sytuacji.*
 
 **Kroki rozwiązania zadania:**
+
 1. **Zdefiniuj model redakcji:** Utwórz tablice `redakcja` (`4`), `tematy` (`4`), `zgoda` (`4x4`) oraz `potwierdzone` (`4`).
 2. **Zaimplementuj liczenie głosów i regułę druku:** Napisz pomocniczą funkcję `PoliczGlosy(bool[,] zgoda, int nrTematu)` oraz `CzyDoDruku(...)` obsługującą 3 tryby.
 3. **Napisz 3 funkcje kontrolne wydania:** Zaimplementuj `CzyJestCoDrukowac`, `CzyBezpiecznePrawnie` (z warunkiem alternatywy `||`) oraz `CzyBudzetSieSpina`.
@@ -145,6 +161,7 @@ Student wybiera **jeden** z poniższych trzech scenariuszy. Wszystkie mają zbli
 6. **Zaimplementuj licznik reputacji i epilogi:** Błąd w dowolnej funkcji kontrolnej na końcu dnia obniża `reputacja` o `1`. Po 5 dniach wyświetl profil gazety zgodny z końcową polityką.
 
 **Rozszerzenia domenowe (do wyboru w puli dodatkowej PPRG — 10 pkt każde):**
+
 * *Rozszerzenie A:* **Symulator „Co jeśli?”** — funkcja przeszukująca w podwójnej pętli kopię macierzy `zgoda` i podpowiadająca pojedynczy ruch naprawiający wszystkie zasady.
 * *Rozszerzenie B:* **Mechanizm „Cofnij ruch”** w obrębie tury (kopia zapasowa stanu sprzed akcji) oraz eksport kroniki wszystkich 5 wydań do pliku `.txt` (`File.WriteAllText`).
 
@@ -157,27 +174,32 @@ Student wybiera **jeden** z poniższych trzech scenariuszy. Wszystkie mają zbli
 * **Czas gry:** 6 cykli (tur), początkowa `integralnosc = 3`, `uprawnienia = 2` na cykl.
 
 **Model danych:**
+
 * `string[] moduly` (`3`): `Logika`, `Ekonomia`, `Ochrona`
 * `string[] procedury` (`4`): np. `Odcięcie sekcji B`, `Zrzut chłodziwa`, `Restart reaktora`, `Ewakuacja kapsuł`
 * `bool[,] akceptuje` (`3x4`) — macierz ocen autorytetów (zgoda modułów AI na uruchomienie procedur)
 * `bool[] bezpieczna` (`4`) oraz `bool[] pilna` (`4`) — dwie tablice cech niezależnych (bezpieczeństwo załogi i pilność procedury)
 
 **Tryby protokołu rdzenia (`CzyUruchomic`):**
+
 1. **Zgodność Rdzenia:** wszystkie 3 moduły akceptują procedurę.
 2. **Większość Modułów:** co najmniej 2 z 3 modułów akceptują procedurę.
 3. **Protokół Asimova:** procedura uruchamia się wyłącznie, gdy `bezpieczna[nrProc] && pilna[nrProc]`.
 
 **3 zasady bezpieczeństwa stacji:**
+
 1. **Zasada Reakcji:** uruchomiono co najmniej 1 procedurę oznaczoną jako `pilna == true`.
 2. **Pierwsze Prawo:** żadna uruchomiona procedura nie może mieć `bezpieczna == false`.
 3. **Zasada Spójności Logiki:** moduł `Logika` (indeks `0`) akceptuje co najmniej 1 uruchomioną procedurę.
 
 **Przykładowe User Stories:**
+
 * *Jako operator bezpieczeństwa chcę widzieć na jednym ekranie decyzje modułów AI oraz niezależne flagi bezpieczeństwa i pilności, abym mógł powstrzymać niebezpieczną procedurę przegłosowaną przez rdzeń.*
 * *Jako operator bezpieczeństwa chcę przełączać system między głosowaniem modułów a sztywnym Protokołem Asimova, aby wymusić ratowanie załogi bez czekania na zgodę zbuntowanych podsystemów.*
 * *Jako operator bezpieczeństwa chcę widzieć skutki losowych awarii stacji na starcie cyklu, aby reagować na sytuacje, gdy wcześniej bezpieczna procedura staje się groźna.*
 
 **Kroki rozwiązania zadania:**
+
 1. **Przygotuj dane stacji orbitalnej:** Zadeklaruj `moduly` (`3`), `procedury` (`4`), `akceptuje` (`3x4`) oraz dwie tablice cech niezależnych: `bezpieczna` (`4`) i `pilna` (`4`).
 2. **Zbuduj funkcję decyzyjną rdzenia:** Napisz `CzyUruchomic(...)` łączącą w trybie 3 obie tablice cech operatorem koniunkcji `&&`.
 3. **Zaimplementuj 3 zasady bezpieczeństwa:** Napisz osobne funkcje zwracające `bool` dla Reakcji, Pierwszego Prawa i Spójności Logiki.
@@ -186,6 +208,7 @@ Student wybiera **jeden** z poniższych trzech scenariuszy. Wszystkie mają zbli
 6. **Rozlicz integralność i raport końcowy:** Złamanie choć jednej zasady zmniejsza `integralnosc` o `1`. Po 6 cyklach (lub spadku do `0`) wypisz raport z misji odpowiadający finałowemu protokołowi.
 
 **Rozszerzenia domenowe (do wyboru w puli dodatkowej PPRG — 10 pkt każde):**
+
 * *Rozszerzenie A:* **Głosowanie ważone** (`int[] wagi` o wartościach `1..3` dla modułów) oraz nowa akcja w menu pozwalająca przekalibrować wagę wybranego modułu.
 * *Rozszerzenie B:* **Tryb „Czarnej Skrzynki”** (osobna opcja w menu głównym) — gra losuje i ukrywa przed graczem aktywny protokół; gracz ma 3 tury testów na macierzy `akceptuje` i musi wydedukować, która zasada rządzi rdzeniem.
 
@@ -210,44 +233,45 @@ Projekt podzielony jest na **część bazową (80 pkt)** oraz **rozszerzenia dod
 | | Pełna odporność na błędne dane wejściowe (`int.TryParse`, walidacja zakresów lub bezpieczne prompty z `Spectre.Console`) | 5 |
 | **6. Czystość kodu (20 pkt)** | Krótka i czytelna metoda `Main` oraz wyraźne rozdzielenie funkcji obliczeniowych od wypisywania w konsoli | 8 |
 | | Brak zduplikowanych bloków kodu, nieużywanych zmiennych oraz zbędnych ostrzeżeń kompilatora | 6 |
-| | Konwencje nazewnicze C# (`PascalCase`/`camelCase`, spójny język) oraz konsekwentne wcięcia i formatowanie | 6 |
-| **RAZEM — część bazowa** | | **80** |
-| **7. Rozszerzenia (maks. 20 pkt)** | **2 wybrane rozszerzenia po 10 pkt każde** *(punkty naliczane wyłącznie po uzyskaniu min. 50/80 pkt z części bazowej)*:<br>• **Rozszerzenie domenowe A** z wybranego wariantu (10 pkt)<br>• **Rozszerzenie domenowe B** z wybranego wariantu (10 pkt)<br>• **Rozbudowany interfejs w `Spectre.Console`:** użycie `Table`, `Panel`/`Rule`, `SelectionPrompt` oraz kolorowego wyróżniania konfliktów (10 pkt)<br>• **Rozbudowany zestaw testów jednostkowych (xUnit/NUnit):** min. 10 testów z użyciem `[Theory]`/`[InlineData]` pokrywających wszystkie 3 tryby, 3 zasady oraz przypadki brzegowe — ponad minimalne 3 testy wymagane w WPR (10 pkt) | **20** |
+| | Konwencje nazewnicze C# (`PascalCase`/`camelCase`, spójny język) oraz poprawne, konsekwentne wcięcia | 6 |
+| **Razem — część bazowa** | | **80** |
+| **7. Rozszerzenia (maks. 20 pkt)** | **2 wybrane rozszerzenia po 10 pkt** *(naliczane pod warunkiem uzyskania min. 50/80 pkt z bazy)*:<br>• **Rozszerzenie domenowe A lub B** z wybranego wariantu (10 pkt)<br>• **Interfejs w `Spectre.Console`** — realne użycie `Table`, `Panel`/`Rule`, `SelectionPrompt` i kolorowania konfliktów (10 pkt)<br>• **Rozbudowany zestaw testów jednostkowych** (xUnit/NUnit) dla funkcji logiki — min. 10 testów z użyciem `[Theory]`/`[InlineData]` pokrywających wszystkie 3 tryby, 3 zasady i przypadki brzegowe (10 pkt) | **20** |
 | **RAZEM (PPRG)** | | **100** |
 
-### Warunki formalne i obrona (PPRG)
+### Warunki formalne (PPRG)
+
 * **Kompilacja:** Projekt, który się nie kompiluje, otrzymuje **0 pkt**.
-* **Paradygmat:** Użycie własnych klas, struktur lub LINQ w celu obejścia pracy na tablicach i pętlach skutkuje odesłaniem pracy do poprawy.
-* **Obrona kodu (3–5 min):** Student uruchamia grę na zajęciach, wyjaśnia działanie wskazanej funkcji (np. wybranej zasady równowagi lub generatora zdarzeń) i wprowadza drobną zmianę na żywo (np. zmianę kosztu akcji lub progu większości). Brak znajomości własnego kodu skutkuje obniżeniem punktacji z zadania do **0 pkt**.
+* **Zgodność z zakresem przedmiotu:** Rozwiązanie musi być zrealizowane w stylu proceduralnym z wykorzystaniem tablic, pętli i metod statycznych omawianych na zajęciach.
+* **Krótka obrona kodu (3–5 min):** Student uruchamia grę na zajęciach, wyjaśnia działanie wskazanych przez prowadzącego funkcji (np. jak działa wybrana zasada równowagi lub losowanie zdarzeń) oraz wprowadza drobną zmianę na żywo (np. modyfikuje koszt akcji lub próg większości). Brak umiejętności wytłumaczenia własnego kodu skutkuje utratą punktów za zadanie.
 
 ---
 
 ## 5. Wymagania i punktacja — Warsztat programisty (WPR, maks. 100 pkt)
 
-Projekt rozwijany w ramach PPRG musi być prowadzony w repozytorium GitHub z zachowaniem standardów pracy z systemem kontroli wersji, publikacją dokumentacji oraz automatyzacją CI. Zdobyte punkty sumują się z wynikami z pozostałych zadań z przedmiotu WPR.
+Ten sam projekt rozwijany na PPRG musi być prowadzony w repozytorium **GitHub** zgodnie ze standardami kontroli wersji, dokumentacji i automatyzacji. Punkty z WPR są niezależne od PPRG i sumują się z pozostałymi zadaniami z przedmiotu WPR.
 
-### 5.1. Historia Git, gałęzie, wersjonowanie i konflikty
-* **Higiena repozytorium:** Poprawny plik `.gitignore` dopasowany do projektów .NET (brak katalogów `bin/`, `obj/` oraz lokalnych plików IDE) i uporządkowany plik `README.md`.
-* **Przyrostowa historia commitów:** Praca dokumentowana na bieżąco (minimum 10–12 logicznych, atomowych commitów z czytelnymi opisami, np. w konwencji `feat:`, `fix:`, `docs:`).
-* **Praca na gałęziach (*branches*):** Gałąź `main` stanowi stabilną linię projektu. Funkcjonalności i poprawki realizowane są na osobnych gałęziach (min. 3 gałęzie, np. `feature/logika-zasad`, `feature/zdarzenia`, `fix/walidacja`) i scalane do `main` (`git merge` lub Pull Request).
-* **Wersje i poprawki:** Oznaczenie co najmniej **2 wersji projektu** tagami Git (np. `v0.1` dla prototypu, `v1.0` dla wersji końcowej; mile widziany tag poprawkowy `v1.0.1`).
-* **Rozwiązanie konfliktu scalania (*merge conflict*):** W historii Git musi być widoczny co najmniej jeden rzeczywisty przypadek wystąpienia i ręcznego rozwiązania konfliktu podczas scalania gałęzi (bez nadpisywania historii przez `git push --force`).
+### Wymagania szczegółowe (WPR)
 
-### 5.2. Strona projektu na GitHub Pages
-* Projekt posiada aktywną, publicznie dostępną stronę internetową opublikowaną przez **GitHub Pages** (np. z katalogu `/docs`, gałęzi `gh-pages` lub przez GitHub Actions), a link do niej znajduje się w `README.md` oraz w opisie repozytorium.
-* **Wymagana zawartość strony:** opis wybranego wariantu gry (fabuła, dylemat Eutyfrona, zasady i tryby), instrukcja uruchomienia (`dotnet run`), zrzut ekranu lub nagranie GIF z przykładowej tury w konsoli oraz sekcja z opisem rozszerzeń i linkiem do repozytorium.
-
-### 5.3. Automatyzacja w GitHub Actions (Workflows) i stabilność projektu
-* W katalogu `.github/workflows/` znajduje się plik YAML wyzwalany automatycznie przy zdarzeniach `push` oraz `pull_request` skierowanych do `main`.
-* Workflow automatycznie: pobiera kod (`actions/checkout`), konfiguruje .NET SDK (`actions/setup-dotnet`), buduje rozwiązanie (`dotnet build`) oraz uruchamia testy (`dotnet test` — na potrzeby WPR wymagane są **minimum 3 podstawowe testy jednostkowe** weryfikujące główne funkcje logiki).
-* **Oznaczenie stabilności:** W pliku `README.md` umieszczony jest dynamiczny znacznik statusu (*status badge*) z GitHub Actions informujący, czy projekt na `main` jest stabilny (`passing`), czy zawiera błędy (`failing`).
-* **Dowód działania weryfikacji:** W zakładce **Actions** widoczna jest historia uruchomień zawierająca co najmniej jedno wykrycie błędu (`failed`) oraz jego naprawę zakończoną statusem `passing` na `main`.
+1. **Historia Git, gałęzie, wersjonowanie i konflikty:**
+   * Poprawny plik `.gitignore` dla .NET (brak katalogów `bin/`, `obj/` oraz lokalnych plików IDE w repozytorium) i uporządkowane `README.md`.
+   * Przyrostowa historia pracy: **minimum 10–12 logicznych commitów** z czytelnymi opisami (np. *Conventional Commits*: `feat:`, `fix:`, `docs:`).
+   * Praca na gałęziach: **minimum 3 gałęzie robocze** (np. `feature/logika`, `feature/zdarzenia`, `fix/walidacja`) scalone do stabilnej gałęzi `main`.
+   * Wersjonowanie: **minimum 2 tagi Git** (np. `v0.1` dla prototypu, `v1.0` dla wersji końcowej) oraz udokumentowany cykl naprawy błędu.
+   * **Rozwiązanie konfliktu scalania (*merge conflict*):** W historii repozytorium musi być widoczny co najmniej jeden rzeczywisty przypadek wystąpienia i poprawnego rozwiązania konfliktu między dwiema gałęziami (bez nadpisywania historii przez `git push --force`).
+2. **Strona projektu na GitHub Pages:**
+   * Aktywna, publicznie dostępna strona projektu opublikowana przez **GitHub Pages** (z katalogu `/docs`, gałęzi `gh-pages` lub przez GitHub Actions), podlinkowana w `README.md` oraz w opisie repozytorium.
+   * Strona zawiera: opis wybranego wariantu i zasad gry, instrukcję uruchomienia (`dotnet run`), zrzut ekranu (lub GIF) z rozgrywki w konsoli oraz opis zaimplementowanych rozszerzeń.
+3. **Automatyzacja w GitHub Actions (Workflows) i stabilność:**
+   * Plik `.github/workflows/*.yml` uruchamiany automatycznie przy zdarzeniach `push` oraz `pull_request` do gałęzi `main`.
+   * Workflow wykonuje kolejno: `actions/checkout`, `actions/setup-dotnet`, `dotnet build` oraz `dotnet test` (na potrzeby WPR wymagany jest minimalny zestaw **co najmniej 3 podstawowych testów** funkcji logiki gry).
+   * W `README.md` znajduje się dynamiczny znacznik statusu (**status badge**) z GitHub Actions, wskazujący aktualną stabilność projektu (`passing` / `failing`).
+   * W zakładce **Actions** widoczna jest historia uruchomień dokumentująca co najmniej jedno wykrycie błędu (`failed`) oraz jego naprawę (`passing` na `main`).
 
 ### Tabela oceniania — Warsztat programisty (WPR, maks. 100 pkt)
 
 | Obszar | Szczegółowe kryterium | Maks. pkt |
 |---|---|---:|
-| **1. Historia Git i higiena repozytorium (40 pkt)** | Poprawny `.gitignore` (brak `bin/`, `obj/`, plików IDE) i uporządkowane `README.md` | 6 |
+| **1. Historia Git i higiena repozytorium (40 pkt)** | Poprawny `.gitignore` (brak `bin/`, `obj/`, śmieci IDE) i uporządkowane `README.md` | 6 |
 | | Regularna, przyrostowa historia commitów (min. 10–12 sensownych commitów z czytelnymi opisami) | 8 |
 | | Praca na gałęziach (min. 3 gałęzie `feature`/`fix` poprawnie scalone do `main`) | 8 |
 | | Wersjonowanie i poprawki (min. 2 tagi wersji np. `v0.1`, `v1.0` oraz widoczny cykl naprawy błędu) | 8 |
@@ -257,12 +281,13 @@ Projekt rozwijany w ramach PPRG musi być prowadzony w repozytorium GitHub z zac
 | | Czytelna struktura, estetyka i brak zepsutych linków lub obrazków | 8 |
 | **3. GitHub Workflows i stabilność (35 pkt)** | Poprawny plik `.github/workflows/*.yml` wyzwalany automatycznie na `push` i `pull_request` | 8 |
 | | Automatyczne budowanie projektu (`dotnet build`) kończące się sukcesem na `main` | 7 |
-| | Automatyczne uruchamianie testów (`dotnet test`, min. 3 testy logiki) w ramach workflow | 10 |
+| | Automatyczne uruchamianie testów (`dotnet test`, min. 3 podstawowe testy logiki) w ramach workflow | 10 |
 | | Dynamiczny status badge w `README.md` odzwierciedlający aktualną stabilność projektu | 5 |
 | | Historia w zakładce Actions dokumentująca wykrycie błędu (`failed`) i jego naprawę (`passing`) | 5 |
 | **RAZEM (WPR)** | | **100** |
 
-### Warunki formalne i obrona (WPR)
+### Warunki formalne i weryfikacja na obronie (WPR)
+
 * **Autentyczność historii:** Repozytorium utworzone tuż przed terminem oddania z jednym zbiorczym commitem otrzymuje **0 pkt** za obszar 1 (*Historia Git*).
 * **Stabilność wersji końcowej:** Ostatni commit na gałęzi `main` w dniu oddania projektu musi przechodzić workflow ze statusem `passing`.
-* **Weryfikacja na żywo (2–3 min):** Student potrafi wskazać w grafie historii (`git log --graph` lub *Insights → Network*) miejsce scalenia gałęzi i rozwiązania konfliktu, wytłumaczyć strukturę pliku `.github/workflows/*.yml` (`on`, `jobs`, `steps`) oraz wyjaśnić działanie status badge w `README.md`.
+* **Weryfikacja na żywo (2–3 min podczas obrony):** Student potrafi wskazać w grafie historii miejsce scalenia gałęzi i rozwiązania konfliktu, wytłumaczyć rolę głównych sekcji w pliku `.github/workflows/*.yml` (`on`, `jobs`, `steps`) oraz wyjaśnić działanie status badge w `README.md`.
