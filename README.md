@@ -8,12 +8,15 @@ Celem projektu jest stworzenie turowej gry konsolowej w języku **C#** z wykorzy
 
 Wszystkie warianty łączy ta sama oś filozoficzna i mechaniczna — **dylemat Eutyfrona Platona**:
 
-> *Czy coś jest słuszne, dobre lub ważne dlatego, że tak postanawia autorytet (bogowie, redakcja, moduły AI, frakcje, mistrzowie), czy też autorytet powinien to popierać dlatego, że ma ono niezależną, obiektywną wartość?*
+> *Czy coś jest słuszne, dobre lub ważne dlatego, że tak postanawia autorytet (bogowie, redakcja, moduły AI), czy też autorytet powinien to popierać dlatego, że ma ono niezależną, obiektywną wartość?*
 
-W trakcie gry student modeluje to napięcie w kodzie poprzez:
+W trakcie gry student modeluje to napięcie w kodzie poprzez dwie główne struktury danych:
 
-* **Macierz ocen autorytetów** (tablica dwuwymiarowa `bool[,]`),
-* **Niezależną cechę obiektywną** (tablica jednowymiarowa `bool[]`),
+* **Macierz ocen autorytetów (`bool[,]`)** — przechowuje relację między podmiotami (wiersze) a obiektami (kolumny), np. `lubi`, `zgoda`, `akceptuje`.
+* **Tablicę cech niezależnych (`bool[]`)** — przechowuje obiektywną właściwość każdego obiektu, niezależną od opinii autorytetów, np. `sprawiedliwy`, `potwierdzone`, `bezpieczna`.
+
+Dodatkowo gra wykorzystuje:
+
 * **Przełączalną regułę rozstrzygania** (3 tryby definicji: jednomyślność autorytetów, większość głosów, kryterium niezależne),
 * **Trzy zasady równowagi**, które muszą być spełnione na koniec każdej tury,
 * **Losowe zdarzenia turowe** (`Random`), wymuszające adaptację strategii gracza.
@@ -40,32 +43,32 @@ Kod oceniany jest nie tylko pod kątem działania, lecz także jakości inżynie
 
 ## 2. Wspólny szkielet rozgrywki i kontrakt zdarzeń
 
-Niezależnie od wybranego scenariusza gra działa według wspólnego cyklu:
+Niezależnie od wybranego wariantu gra działa według wspólnego cyklu:
 
-1. **Inicjalizacja:** Utworzenie tablic nazw, początkowej macierzy głosów oraz tablicy cech niezależnych. Ustawienie zasobów początkowych (stabilność/reputacja = `3`, punkty wpływu na turę = `2`, początkowy tryb definicji = `1`).
+1. **Inicjalizacja:** Utworzenie tablic nazw (`string[]`), początkowej **macierzy ocen autorytetów (`bool[,]`)** oraz **tablicy cech niezależnych (`bool[]`)**. Ustawienie zasobów początkowych (stabilność/reputacja/integralność = `3`, punkty wpływu na turę = `2`, początkowy tryb definicji = `1`).
 2. **Początek tury — zdarzenie losowe (obowiązkowe `Random`):**
    * W każdej turze zachodzi dokładnie **1 zdarzenie** losowane z puli **minimum 3 typów**:
-     1. *Pojedyncza zmiana zdania:* losowy autorytet zmienia ocenę 1 losowego obiektu (negacja 1 komórki w macierzy `bool[,]`).
-     2. *Kryzys podwójny:* zmiana 2 **różnych** komórek w macierzy `bool[,]` w jednej turze (zmusza gracza do wyboru przy budżecie `2` pkt akcji).
-     3. *Wstrząs zewnętrzny:* zmiana 1 elementu w tablicy cech niezależnych (`bool[]`) **albo** nagłe wymuszenie zmiany aktywnego trybu definicji na inny.
-   * **Zakaz „pustych” zdarzeń:** Zdarzenie musi gwarantować realną zmianę stanu gry (np. nie wolno wylosować dwukrotnie tej samej komórki w kryzysie podwójnym ani „zmienić” trybu na ten sam, który już obowiązuje).
+     1. *Pojedyncza zmiana zdania:* losowy autorytet zmienia ocenę 1 losowego obiektu (negacja 1 komórki w **macierzy ocen autorytetów `bool[,]`**).
+     2. *Kryzys podwójny:* zmiana 2 **różnych** komórek w **macierzy ocen autorytetów `bool[,]`** w jednej turze (zmusza gracza do wyboru przy budżecie `2` pkt akcji).
+     3. *Wstrząs zewnętrzny:* zmiana 1 elementu w **tablicy cech niezależnych `bool[]`** **albo** nagłe wymuszenie zmiany aktywnego trybu definicji (`trybDefinicji`) na inny.
+   * **Zakaz „pustych” zdarzeń:** Zdarzenie musi gwarantować realną zmianę stanu gry (np. nie wolno wylosować dwukrotnie tej samej komórki macierzy ocen w kryzysie podwójnym ani „zmienić” trybu na ten sam, który już obowiązuje).
    * Gra wyświetla czytelny komunikat fabularny opisujący, co dokładnie się zmieniło.
 3. **Faza decyzji gracza (pętla `while` w ramach tury):**
    * Wyświetlenie czytelnej tabeli stanu wraz z wyliczoną kolumną wynikową i podglądem 3 zasad (`[OK]` / `[BŁĄD]`).
    * Menu akcji:
-     1. **Wpływ na autorytet (koszt: 1 pkt)** — zmiana jednej wartości w macierzy `bool[,]` na przeciwną (`!`).
-     2. **Zmiana trybu definicji (koszt: 2 pkt)** — przełączenie między trybem `1`, `2` i `3`.
+     1. **Wpływ na autorytet (koszt: 1 pkt)** — zmiana jednej wybranej wartości w **macierzy ocen autorytetów `bool[,]`** na przeciwną (`!`).
+     2. **Zmiana trybu definicji (koszt: 2 pkt)** — przełączenie `trybDefinicji` między `1`, `2` i `3`.
      3. **Zakończenie tury** — przejście do rozliczenia.
-4. **Rozliczenie tury:** Wywołanie 3 funkcji kontrolnych. Jeśli choć jedna zwróci `false`, gracz traci `1` punkt stabilności/reputacji (a gra wyraźnie komunikuje, która zasada została złamana).
+4. **Rozliczenie tury:** Wywołanie 3 funkcji kontrolnych. Jeśli choć jedna zwróci `false`, gracz traci `1` punkt stabilności/reputacji/integralności (a gra wyraźnie komunikuje, która zasada została złamana).
 5. **Koniec gry i 4 zakończenia:**
-   * **Przegrana:** stabilność/reputacja spada do `0` przed końcem ostatniej tury.
+   * **Przegrana:** licznik stabilności/reputacji/integralności spada do `0` przed końcem ostatniej tury.
    * **3 warianty zwycięstwa:** przetrwanie wszystkich tur, z epilogiem uzależnionym od tego, jaki `trybDefinicji` (`1`, `2` lub `3`) obowiązywał na końcu gry.
 
 ---
 
 ## 3. Warianty tematyczne projektu
 
-Student wybiera **jeden** z poniższych pięciu scenariuszy. Wszystkie mają zbliżony poziom trudności w części bazowej (80 pkt), różnią się jednak detalami warunków logicznych i liczbą elementów w tablicach.
+Student wybiera **jeden** z poniższych trzech scenariuszy. Wszystkie mają zbliżony poziom trudności w części bazowej (80 pkt), różnią się jednak detalami warunków logicznych i liczbą elementów w tablicach.
 
 ### Wariant 1: „Kronikarz z Aten” *(klasyczny dylemat Eutyfrona)*
 
@@ -76,8 +79,8 @@ Student wybiera **jeden** z poniższych pięciu scenariuszy. Wszystkie mają zbl
 **Model danych:**
 * `string[] bogowie` (3): `Zeus`, `Atena`, `Ares`
 * `string[] czyny` (4): np. `Obrona miasta`, `Złamanie przysięgi`, `Pomoc wędrowcowi`, `Zemsta rodowa`
-* `bool[,] lubi` (`3x4`) — czy dany bóg popiera dany czyn
-* `bool[] sprawiedliwy` (`4`) — niezależna wartość moralna czynu
+* `bool[,] lubi` (`3x4`) — macierz ocen autorytetów (czy dany bóg popiera dany czyn)
+* `bool[] sprawiedliwy` (`4`) — tablica cech niezależnych (niezależna wartość moralna czynu)
 
 **Tryby definicji dobra (`CzyCzynDobry`):**
 1. **Jednomyślność Panteonu:** czyn jest dobry, gdy lubią go wszyscy 3 bogowie.
@@ -102,9 +105,9 @@ Student wybiera **jeden** z poniższych pięciu scenariuszy. Wszystkie mają zbl
 5. **Oddziel wyświetlanie od logiki:** Napisz funkcje `void` drukujące tabelę macierzy z kolumną `Dobry?` oraz raport `[OK]` / `[BŁĄD]` dla każdej zasady.
 6. **Zbuduj pętlę 5 godzin i 4 zakończenia:** Obsłuż menu gracza z walidacją `int.TryParse`, rozliczaj `stabilnosc` na końcu każdej godziny i wyświetl właściwy epilog po zakończeniu gry.
 
-**Rozszerzenia domenowe (do wyboru w puli na 4.5 / 5.0):**
-* *Rozszerzenie A (10 pkt):* Dodatkowy tryb **kampanii fabularnej** (wybierany w menu startowym obok trybu losowego) — 5 skryptowanych, narastających zdarzeń z opisami.
-* *Rozszerzenie B (10 pkt):* **Tryb „Wyroczni”** — funkcja podpowiedzi, która na kopii tablicy `lubi` sprawdza metodą *brute-force*, czy istnieje choć jeden ruch za `1` pkt naprawiający wszystkie 3 zasady.
+**Rozszerzenia domenowe (do wyboru w puli dodatkowej — 10 pkt każde):**
+* *Rozszerzenie A:* Dodatkowy tryb **kampanii fabularnej** (wybierany w menu startowym obok trybu losowego) — 5 skryptowanych, narastających zdarzeń z opisami.
+* *Rozszerzenie B:* **Tryb „Wyroczni”** — funkcja podpowiedzi, która na kopii macierzy `lubi` sprawdza metodą *brute-force*, czy istnieje choć jeden ruch za `1` pkt naprawiający wszystkie 3 zasady.
 
 ---
 
@@ -117,8 +120,8 @@ Student wybiera **jeden** z poniższych pięciu scenariuszy. Wszystkie mają zbl
 **Model danych:**
 * `string[] redakcja` (4): `Naczelny`, `Wydawca`, `Prawnik`, `Reporter`
 * `string[] tematy` (4): np. `Afera w ratuszu`, `Plotka o gwiazdach`, `Raport o smogu`, `Wyciek z banku`
-* `bool[,] zgoda` (`4x4`) — poparcie redaktorów dla tematów
-* `bool[] potwierdzone` (`4`) — czy temat ma twarde dowody
+* `bool[,] zgoda` (`4x4`) — macierz ocen autorytetów (poparcie redaktorów dla tematów)
+* `bool[] potwierdzone` (`4`) — tablica cech niezależnych (czy temat ma twarde dowody)
 
 **Tryby polityki wydawniczej (`CzyDoDruku`):**
 1. **Jednomyślność kolegium:** 4 z 4 redaktorów jest za.
@@ -139,13 +142,13 @@ Student wybiera **jeden** z poniższych pięciu scenariuszy. Wszystkie mają zbl
 1. **Zdefiniuj model redakcji:** Utwórz tablice `redakcja` (`4`), `tematy` (`4`), `zgoda` (`4x4`) oraz `potwierdzone` (`4`).
 2. **Zaimplementuj liczenie głosów i regułę druku:** Napisz pomocniczą funkcję `PoliczGlosy(bool[,] zgoda, int nrTematu)` oraz `CzyDoDruku(...)` obsługującą 3 tryby.
 3. **Napisz 3 funkcje kontrolne wydania:** Zaimplementuj `CzyJestCoDrukowac`, `CzyBezpiecznePrawnie` (z warunkiem alternatywy `||`) oraz `CzyBudzetSieSpina`.
-4. **Dodaj losowe zdarzenia dnia:** Stwórz funkcję opartą na `Random.Shared` z min. 3 typami zdarzeń (zmiana zdania 1 osoby, kryzys 2 osób, zmiana statusu `potwierdzone`).
+4. **Dodaj losowe zdarzenia dnia:** Stwórz funkcję opartą na `Random.Shared` z min. 3 typami zdarzeń (zmiana zdania 1 osoby w `zgoda`, kryzys 2 osób w `zgoda`, zmiana statusu w `potwierdzone`).
 5. **Obsłuż dzień roboczy i walidację:** W pętli 5 dni pozwól graczowi wydawać punkty perswazji na zmianę zdania redaktora lub zmianę polityki; zabezpiecz wejście przed literami i błędnymi indeksami.
 6. **Zaimplementuj licznik reputacji i epilogi:** Błąd w dowolnej funkcji kontrolnej na końcu dnia obniża `reputacja` o `1`. Po 5 dniach wyświetl profil gazety zgodny z końcową polityką.
 
-**Rozszerzenia domenowe (do wyboru w puli na 4.5 / 5.0):**
-* *Rozszerzenie A (10 pkt):* **Symulator „Co jeśli?”** — funkcja przeszukująca w podwójnej pętli kopię tablicy `zgoda` i podpowiadająca pojedynczy ruch naprawiający wszystkie zasady.
-* *Rozszerzenie B (10 pkt):* **Mechanizm „Cofnij ruch”** w obrębie tury (kopia zapasowa stanu sprzed akcji) oraz eksport kroniki wszystkich 5 wydań do pliku `.txt` (`File.WriteAllText`).
+**Rozszerzenia domenowe (do wyboru w puli dodatkowej — 10 pkt każde):**
+* *Rozszerzenie A:* **Symulator „Co jeśli?”** — funkcja przeszukująca w podwójnej pętli kopię macierzy `zgoda` i podpowiadająca pojedynczy ruch naprawiający wszystkie zasady.
+* *Rozszerzenie B:* **Mechanizm „Cofnij ruch”** w obrębie tury (kopia zapasowa stanu sprzed akcji) oraz eksport kroniki wszystkich 5 wydań do pliku `.txt` (`File.WriteAllText`).
 
 ---
 
@@ -158,9 +161,8 @@ Student wybiera **jeden** z poniższych pięciu scenariuszy. Wszystkie mają zbl
 **Model danych:**
 * `string[] moduly` (3): `Logika`, `Ekonomia`, `Ochrona`
 * `string[] procedury` (4): np. `Odcięcie sekcji B`, `Zrzut chłodziwa`, `Restart reaktora`, `Ewakuacja kapsuł`
-* `bool[,] akceptuje` (`3x4`) — zgoda modułów AI na uruchomienie procedur
-* `bool[] bezpieczna` (`4`) — czy procedura nie zagraża życiu załogi
-* `bool[] pilna` (`4`) — czy procedura jest krytyczna w obecnym cyklu
+* `bool[,] akceptuje` (`3x4`) — macierz ocen autorytetów (zgoda modułów AI na uruchomienie procedur)
+* `bool[] bezpieczna` (`4`) oraz `bool[] pilna` (`4`) — dwie tablice cech niezależnych (bezpieczeństwo załogi i pilność procedury)
 
 **Tryby protokołu rdzenia (`CzyUruchomic`):**
 1. **Zgodność Rdzenia:** wszystkie 3 moduły akceptują procedurę.
@@ -181,105 +183,19 @@ Student wybiera **jeden** z poniższych pięciu scenariuszy. Wszystkie mają zbl
 1. **Przygotuj dane stacji orbitalnej:** Zadeklaruj `moduly` (`3`), `procedury` (`4`), `akceptuje` (`3x4`) oraz dwie tablice cech niezależnych: `bezpieczna` (`4`) i `pilna` (`4`).
 2. **Zbuduj funkcję decyzyjną rdzenia:** Napisz `CzyUruchomic(...)` łączącą w trybie 3 obie tablice cech operatorem koniunkcji `&&`.
 3. **Zaimplementuj 3 zasady bezpieczeństwa:** Napisz osobne funkcje zwracające `bool` dla Reakcji, Pierwszego Prawa i Spójności Logiki.
-4. **Wprowadź losowe zdarzenia cyklu:** Napisz funkcję z `Random.Shared` obsługującą min. 3 typy awarii (błąd 1 modułu, konflikt 2 modułów, zmiana flagi w `bezpieczna` lub `pilna`).
+4. **Wprowadź losowe zdarzenia cyklu:** Napisz funkcję z `Random.Shared` obsługującą min. 3 typy awarii (błąd 1 modułu w `akceptuje`, konflikt 2 modułów w `akceptuje`, zmiana flagi w `bezpieczna` lub `pilna`).
 5. **Stwórz panel operatora na 6 cykli:** Zbuduj główną pętlę z tabelą procedur, podglądem zasad i menu akcji (korekta oceny modułu za `1` pkt, przełączenie protokołu za `2` pkt, zatwierdzenie cyklu) z pełną walidacją wejścia.
 6. **Rozlicz integralność i raport końcowy:** Złamanie choć jednej zasady zmniejsza `integralnosc` o `1`. Po 6 cyklach (lub spadku do `0`) wypisz raport z misji odpowiadający finałowemu protokołowi.
 
-**Rozszerzenia domenowe (do wyboru w puli na 4.5 / 5.0):**
-* *Rozszerzenie A (10 pkt):* **Głosowanie ważone** (`int[] wagi` o wartościach `1..3` dla modułów) oraz nowa akcja w menu pozwalająca przekalibrować wagę wybranego modułu.
-* *Rozszerzenie B (10 pkt):* **Tryb „Czarnej Skrzynki”** (osobna opcja w menu głównym) — gra losuje i ukrywa przed graczem aktywny protokół; gracz ma 3 tury testów na tablicy `akceptuje` i musi wydedukować, która zasada rządzi rdzeniem.
+**Rozszerzenia domenowe (do wyboru w puli dodatkowej — 10 pkt każde):**
+* *Rozszerzenie A:* **Głosowanie ważone** (`int[] wagi` o wartościach `1..3` dla modułów) oraz nowa akcja w menu pozwalająca przekalibrować wagę wybranego modułu.
+* *Rozszerzenie B:* **Tryb „Czarnej Skrzynki”** (osobna opcja w menu głównym) — gra losuje i ukrywa przed graczem aktywny protokół; gracz ma 3 tury testów na macierzy `akceptuje` i musi wydedukować, która zasada rządzi rdzeniem.
 
 ---
 
-### Wariant 4: „Kopuła Mars-4” *(dylemat Eutyfrona w polityce kolonii)*
+## 4. Tabela oceniania (Kryteria i punktacja — maks. 100 pkt)
 
-* **Rola gracza:** Koordynator Rady Kolonii marsjańskiej podczas 5-dniowej burzy piaskowej.
-* **Oś dylematu:** Czy dekret jest właściwy, bo poparła go Rada frakcji, czy Rada musi podporządkować się temu, co jest obiektywnie wykonalne technicznie?
-* **Czas gry:** 5 dni (tur), początkowa `stabilnoscKopuly = 3`, `punktyWplywu = 2` na dzień.
-
-**Model danych:**
-* `string[] frakcje` (4): `Inżynierowie`, `Biolodzy`, `Górnicy`, `Osadnicy`
-* `string[] dekrety` (4): np. `Racjonowanie wody`, `Wyłączenie szklarni`, `Naprawa paneli`, `Zamknięcie śluz`
-* `bool[,] glosujeZa` (`4x4`) — głosy frakcji za dekretami
-* `bool[] wykonalny` (`4`) — niezależna wykonalność techniczna dekretu
-
-**Tryby uchwalania prawa (`CzyUchwalony`):**
-1. **Konsensus Rady:** wszystkie 4 frakcje głosują za.
-2. **Większość kwalifikowana:** co najmniej 3 z 4 frakcji głosują za.
-3. **Stan Wyjątkowy:** dekret wchodzi w życie automatycznie, gdy `wykonalny[nrDekretu] == true`.
-
-**3 zasady przetrwania kolonii:**
-1. **Zasada Mocy Przerobowych:** liczba uchwalonych dekretów w danym dniu musi wynosić dokładnie `1` albo `2` (nie `0`, nie `3`, nie `4`).
-2. **Zasada Fizyki:** żaden uchwalony dekret nie może mieć `wykonalny == false`.
-3. **Zasada Zasilania:** `Inżynierowie` (indeks `0`) głosują za co najmniej 1 uchwalonym dekretem.
-
-**Przykładowe User Stories:**
-* *Jako koordynator Rady chcę widzieć poparcie frakcji oraz wykonalność techniczną każdego dekretu, abym mógł utrzymać liczbę ustaw w bezpiecznym przedziale od 1 do 2 dziennie.*
-* *Jako koordynator Rady chcę móc ogłosić Stan Wyjątkowy albo wrócić do głosowania frakcji, aby w razie kryzysu obejść spory polityczne, a przy nadmiarze wykonalnych dekretów znów ograniczyć ich liczbę.*
-* *Jako koordynator Rady chcę widzieć bieżącą liczbę aktywnych dekretów po każdym losowym zdarzeniu burzy, aby nie przeciążyć załogi.*
-
-**Kroki rozwiązania zadania:**
-1. **Zadeklaruj strukturę kolonii:** Przygotuj tablice `frakcje` (`4`), `dekrety` (`4`), `glosujeZa` (`4x4`) oraz `wykonalny` (`4`).
-2. **Napisz funkcję uchwalania dekretów:** Stwórz `CzyUchwalony(...)` obsługującą Konsensus, Większość kwalifikowaną oraz Stan Wyjątkowy.
-3. **Zaimplementuj licznik i 3 zasady przetrwania:** Napisz funkcję `PoliczUchwalone(...)`, a następnie funkcje sprawdzające Moce Przerobowe (`liczba >= 1 && liczba <= 2`), Fizykę oraz Zasilanie.
-4. **Przygotuj losowe zdarzenia burzy:** Zaprojektuj funkcję z `Random.Shared` (min. 3 typy zdarzeń: zmiana 1 głosu, spór 2 frakcji, zmiana wykonalności technicznej dekretu).
-5. **Zbuduj pętlę 5 dni Rady:** Wyświetlaj tabelę głosów, licznik aktywnych dekretów i status zasad; obsłuż przekonywanie frakcji (`1` pkt) i zmianę trybu (`2` pkt) z walidacją danych.
-6. **Dodaj licznik stabilności i epilogi:** Błąd w rozliczeniu dnia odejmuje `1` ze `stabilnoscKopuly`. Po 5 dniach wyświetl podsumowanie ustroju, w jakim kolonia przetrwała burzę.
-
-**Rozszerzenia domenowe (do wyboru w puli na 4.5 / 5.0):**
-* *Rozszerzenie A (10 pkt):* **Macierz sojuszy i animozji** (`int[,] relacjeFrakcji` o wartościach `1` = sojusznik, `-1` = rywal, `0` = neutralny), która propaguje zmianę głosu jednej frakcji na jej sojuszników i rywali.
-* *Rozszerzenie B (10 pkt):* **Wczytywanie konfiguracji kolonii z pliku CSV** (`File.ReadAllLines`, `string.Split(';')`) wraz z obsługą błędów formatu lub braku pliku.
-
----
-
-### Wariant 5: „Kongres Alchemików” *(dylemat Eutyfrona w nauce)*
-
-* **Rola gracza:** Skryba Wielkiego Kongresu spisujący Kanon Wiedzy podczas 5 sesji naukowych.
-* **Oś dylematu:** Czy teza należy do Kanonu wiedzy, bo uznają ją Mistrzowie, czy Mistrzowie powinni ją uznać, bo dowiodły jej eksperymenty?
-* **Czas gry:** 5 sesji (tur), początkowa `reputacjaAkademii = 3`, `punktyArgumentacji = 2` na sesję.
-
-**Model danych:**
-* `string[] mistrzowie` (3): `Mistrz Ognia`, `Mistrz Metalu`, `Mistrz Eteru`
-* `string[] tezy` (4):
-  * `0`: `Destylacja rtęci`
-  * `1`: `Wieczny ogień` *(wyklucza się z tezą 3)*
-  * `2`: `Krystalizacja soli`
-  * `3`: `Zimna transmutacja` *(wyklucza się z tezą 1)*
-* `bool[,] uznaje` (`3x4`) — czy dany Mistrz uznaje tezę
-* `bool[] udowodniona` (`4`) — wynik niezależnego eksperymentu
-
-**Tryby wpisu do Kanonu (`CzyWKanonie`):**
-1. **Dogmat Konklawe:** wszyscy 3 Mistrzowie uznają tezę.
-2. **Głos Akademii:** co najmniej 2 z 3 Mistrzów uznaje tezę.
-3. **Czysty Empiryzm:** teza trafia do Kanonu, gdy `udowodniona[nrTezy] == true`.
-
-**3 zasady Kanonu:**
-1. **Zasada Postępu:** co najmniej 1 teza musi znajdować się w Kanonie.
-2. **Zasada Niesprzeczności:** teza `1` (`Wieczny ogień`) oraz teza `3` (`Zimna transmutacja`) nie mogą znajdować się w Kanonie jednocześnie (`!(teza1 && teza3)`).
-3. **Zasada Empirii:** co najmniej połowa tez wpisanych do Kanonu musi mieć `udowodniona == true` (uwaga na dzielenie całkowite — zalecany warunek: `ileUdowodnionychWKanonie * 2 >= ileWKanonie`).
-
-**Przykładowe User Stories:**
-* *Jako skryba Kongresu chcę widzieć przy każdej tezie zdanie Mistrzów, wynik eksperymentu oraz oznaczenie tez wykluczających się, abym mógł zapobiec wpisaniu sprzecznych praw do Wielkiego Kanonu.*
-* *Jako skryba Kongresu chcę móc przełączyć zasady Kanonu z dogmatu Mistrzów na Czysty Empiryzm, aby oprzeć naukę na doświadczeniach i utrzymać wymagany udział tez udowodnionych.*
-* *Jako skryba Kongresu chcę widzieć, ile tez w Kanonie jest popartych eksperymentem, abym mógł ocenić ryzyko naruszenia Zasady Empirii przed zamknięciem sesji.*
-
-**Kroki rozwiązania zadania:**
-1. **Zbuduj tablice Kongresu:** Zadeklaruj `mistrzowie` (`3`), `tezy` (`4`), `uznaje` (`3x4`) oraz `udowodniona` (`4`).
-2. **Zaimplementuj kryterium wpisu do Kanonu:** Napisz funkcję `CzyWKanonie(...)` dla Dogmatu Konklawe, Głosu Akademii oraz Czystego Empiryzmu.
-3. **Napisz 3 funkcje weryfikujące Kanon:** Zaimplementuj `SprawdzPostep`, `SprawdzNiesprzecznosc` (dla indeksów `1` i `3`) oraz `SprawdzEmpirie` z warunkiem `ileUdowodnionychWKanonie * 2 >= ileWKanonie`.
-4. **Dodaj losowe zdarzenia sesji:** Napisz funkcję z `Random.Shared` (min. 3 typy zdarzeń: zmiana zdania 1 Mistrza, spór 2 Mistrzów, nowy wynik eksperymentu w `udowodniona`).
-5. **Zbuduj pętlę 5 sesji i interfejs skryby:** Wyświetlaj czytelną tabelę (z wyraźnym oznaczeniem pary wykluczających się tez) oraz obsługuj akcje gracza (argumentacja z Mistrzem za `1` pkt, zmiana reguły za `2` pkt) z walidacją wejścia.
-6. **Dodaj obsługę reputacji i epilogów:** Każda sesja zakończona z błędem odbiera `1` punkt z `reputacjaAkademii`. Po 5 sesjach wyświetl zakończenie odpowiadające zwycięstwu dogmatu, kompromisu lub empiryzmu.
-
-**Rozszerzenia domenowe (do wyboru w puli na 4.5 / 5.0):**
-* *Rozszerzenie A (10 pkt):* **Ogólna macierz sprzeczności** (`bool[,] wykluczaSie` o wymiarach `4x4`), sprawdzana zagnieżdżoną pętlą `for` dla wszystkich par tez w Kanonie.
-* *Rozszerzenie B (10 pkt):* **Diagnosta Logiczny** — funkcja raportująca dokładną przyczynę błędu (np. konkretną parę sprzecznych tez), liczbę brakujących głosów do naprawy oraz informację, czy graczowi wystarczy punktów akcji w bieżącej turze.
-
----
-
-## 4. Tabela oceniania (Kryteria i punktacja — 100 pkt)
-
-Projekt podzielony jest na **część bazową (80 pkt — maksymalnie ocena 4.0)** oraz **rozszerzenia na wyższą ocenę (20 pkt — na 4.5 i 5.0)**.
+Projekt podzielony jest na **część bazową (80 pkt)** oraz **rozszerzenia dodatkowe (maks. 20 pkt)**. Zdobyte punkty sumują się z wynikami z pozostałych zadań w semestrze.
 
 | Obszar | Szczegółowe kryterium | Maks. pkt |
 |---|---|---:|
@@ -291,36 +207,20 @@ Projekt podzielony jest na **część bazową (80 pkt — maksymalnie ocena 4.0)
 | | Minimum 3 typy zdarzeń zmieniających 1–2 elementy stanu, gwarancja braku „pustych” tur i czytelny opis zdarzenia | 7 |
 | **4. Pętla gry i akcje (14 pkt)** | Pętla 5–6 tur, budżet punktów akcji oraz blokada wydawania punktów poniżej `0` | 5 |
 | | Działające akcje (zmiana relacji za 1 pkt, zmiana trybu za 2 pkt, wcześniejsze zakończenie tury) | 5 |
-| | Licznik stabilności/reputacji, warunek porażki oraz 4 zróżnicowane zakończenia (porażka + 3 tryby) | 4 |
+| | Licznik stabilności/reputacji/integralności, warunek porażki oraz 4 zróżnicowane zakończenia (porażka + 3 tryby) | 4 |
 | **5. Interfejs i walidacja (10 pkt)** | Czytelna tabela stanu świata oraz jasny raport `[OK]` / `[BŁĄD]` dla każdej z 3 zasad | 5 |
 | | Pełna odporność na błędne dane wejściowe (`int.TryParse`, walidacja zakresów lub bezpieczne prompty z `Spectre.Console`) | 5 |
 | **6. Czystość kodu (20 pkt)** | Krótka i czytelna metoda `Main` oraz wyraźne rozdzielenie funkcji obliczeniowych od wypisywania w konsoli | 8 |
 | | Brak zduplikowanych bloków kodu, nieużywanych zmiennych oraz zbędnych ostrzeżeń kompilatora | 6 |
 | | Konwencje nazewnicze C# (`PascalCase`/`camelCase`, spójny język) oraz konsekwentne wcięcia i formatowanie | 6 |
-| **RAZEM: CZĘŚĆ BAZOWA** | *(maksymalna ocena bez rozszerzeń: 4.0)* | **80** |
-| **7. Rozszerzenia (maks. 20 pkt)** | **2 wybrane rozszerzenia po 10 pkt** *(naliczane dopiero po uzyskaniu min. 50/80 pkt z części bazowej)*:<br>• **Rozszerzenie domenowe A** z wybranego scenariusza (10 pkt)<br>• **Rozszerzenie domenowe B** z wybranego scenariusza (10 pkt)<br>• **Rozbudowany interfejs w `Spectre.Console`** — realne użycie `Table`, `Panel`/`Rule`, wyróżnianie konfliktów kolorami oraz `SelectionPrompt` (10 pkt)<br>• **Projekt testów jednostkowych** (xUnit lub NUnit) dla czystych funkcji `static` logiki — min. 8 sensownych testów sprawdzających tryby definicji, 3 zasady i przypadki brzegowe (10 pkt) | **20** |
+| **RAZEM — część bazowa** | | **80** |
+| **7. Rozszerzenia (maks. 20 pkt)** | **Maksymalnie 2 wybrane rozszerzenia po 10 pkt** *(naliczane pod warunkiem zdobycia min. 50/80 pkt z części bazowej)*:<br>• **Rozszerzenie domenowe A** z wybranego wariantu (10 pkt)<br>• **Rozszerzenie domenowe B** z wybranego wariantu (10 pkt)<br>• **Interfejs w `Spectre.Console`:** wykorzystanie `Table`, `Panel`/`Rule`, kolorowego wyróżniania błędów oraz `SelectionPrompt` (10 pkt)<br>• **Testy jednostkowe (xUnit/NUnit):** osobny projekt testowy z min. 8 testami (`[Fact]`/`[Theory]`) sprawdzającymi tryby definicji, 3 zasady równowagi oraz przypadki brzegowe (10 pkt) | **20** |
 | **RAZEM** | | **100** |
-
-### Skala ocen i warunki formalne
-
-| Suma punktów | Ocena |
-|---:|---|
-| 91 – 100 pkt | **5.0 (bdb)** |
-| 81 – 90 pkt | **4.5 (db+)** |
-| 71 – 80 pkt | **4.0 (db)** |
-| 61 – 70 pkt | **3.5 (dst+)** |
-| 50 – 60 pkt | **3.0 (dst)** |
-| 0 – 49 pkt | **2.0 (ndst)** |
-
-**Warunki konieczne do ocenienia pracy:**
-* **Kompilacja:** Projekt, który się nie kompiluje, otrzymuje automatycznie `0` pkt.
-* **Zgodność z paradygmatem:** Użycie własnych klas obiektowych lub LINQ w celu obejścia pracy na tablicach i pętlach skutkuje odesłaniem pracy do poprawy.
-* **Krótka obrona kodu (3–5 min):** Student uruchamia grę na zajęciach, wyjaśnia działanie wskazanej przez prowadzącego funkcji oraz wprowadza drobną modyfikację na żywo (np. zmianę kosztu akcji lub progu większości). Brak umiejętności wytłumaczenia własnego kodu obniża ocenę do `2.0`.
 
 ---
 
-## 5. Wskazówki techniczne przed startem
+## 5. Warunki formalne zaliczenia zadania
 
-* **Jedna funkcja do wczytywania liczb:** Zamiast powielać `int.TryParse`, napisz jedną pomocniczą funkcję `static int WczytajLiczbe(string komunikat, int min, int max)` z pętlą `while` i używaj jej w całym programie (chyba że realizujesz rozszerzenie z `SelectionPrompt` w `Spectre.Console`).
-* **Poprawne użycie `Random`:** W nowoczesnym C# (.NET 6+) najprościej używać `Random.Shared.Next(...)` — unikniesz wtedy błędu powtarzających się wyników przy wielokrotnym tworzeniu `new Random()`.
-* **Testuj przypadki brzegowe:** Sprawdź ręcznie (lub w testach jednostkowych), jak działają Twoje 3 zasady, gdy wszystkie elementy są na `false`, wszystkie są na `true` oraz gdy przełączasz tryb definicji z `1` na `3` i z powrotem.
+* **Kompilacja:** Projekt, który się nie kompiluje, otrzymuje automatycznie `0` pkt.
+* **Zgodność z paradygmatem:** Użycie własnych klas obiektowych, struktur (`struct`), rekordów lub LINQ w celu obejścia pracy na tablicach i pętlach skutkuje odesłaniem pracy do poprawy.
+* **Krótka obrona kodu (3–5 min):** Student uruchamia grę na zajęciach, potrafi wyjaśnić działanie wskazanej przez prowadzącego funkcji (np. jak działa sprawdzenie wybranej zasady równowagi lub losowanie zdarzeń) oraz wprowadzić drobną modyfikację na żywo (np. zmienić koszt akcji lub próg większości). Brak umiejętności wytłumaczenia własnego kodu skutkuje przyznaniem `0` pkt za projekt.
